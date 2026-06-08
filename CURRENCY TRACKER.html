@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ABHIGYAN'S COLLECTION</title>
+
+    <style>
+        /* ALL CSS HERE */
+
+        body{
+            margin:0;
+            font-family:'Segoe UI',sans-serif;
+            background:#0b0d12;
+            color:#fff;
+        }
+
+        /* LOGIN PAGE */
+
+        #loginPage{
+            height:100vh;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+        }
+
+        .login-box{
+            width:400px;
+            padding:40px;
+            background:#14171c;
+            border:1px solid #2a2d35;
+            border-radius:20px;
+            box-shadow:0 0 30px rgba(0,0,0,.5);
+        }
+
+        .logo{
+            color:#d4af37;
+            font-size:30px;
+            text-align:center;
+            margin-bottom:10px;
+            font-weight:bold;
+            letter-spacing:2px;
+        }
+
+        .subtitle{
+            text-align:center;
+            color:#888;
+            margin-bottom:25px;
+        }
+
+        input{
+            width:100%;
+            padding:12px;
+            margin:8px 0;
+            background:#0f1115;
+            color:white;
+            border:1px solid #333;
+            border-radius:10px;
+        }
+
+        button{
+            width:100%;
+            padding:12px;
+            background:#d4af37;
+            border:none;
+            border-radius:10px;
+            cursor:pointer;
+            font-weight:bold;
+        }
+
+        /* DASHBOARD */
+
+        #dashboard{
+            display:none;
+            padding:30px;
+        }
+
+        .header{
+            margin-bottom:30px;
+        }
+
+        .header h1{
+            color:#d4af37;
+            margin:0;
+        }
+
+        .header p{
+            color:#888;
+        }
+
+        .stats{
+            display:grid;
+            grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+            gap:20px;
+            margin-bottom:25px;
+        }
+
+        .card{
+            background:#14171c;
+            padding:20px;
+            border-radius:15px;
+            border:1px solid #252830;
+        }
+
+        .card h3{
+            color:#888;
+        }
+
+        .card p{
+            color:#d4af37;
+            font-size:28px;
+            font-weight:bold;
+        }
+
+        .add-box{
+            background:#14171c;
+            padding:20px;
+            border-radius:15px;
+            margin-bottom:20px;
+        }
+
+        table{
+            width:100%;
+            border-collapse:collapse;
+        }
+
+        th{
+            background:#1d2027;
+        }
+
+        td,th{
+            border:1px solid #2c313b;
+            padding:12px;
+            text-align:center;
+        }
+
+        tr{
+            background:#14171c;
+        }
+
+        .delete-btn{
+            background:#c62828;
+            color:white;
+            width:auto;
+            padding:8px 12px;
+        }
+
+        .logout{
+            width:auto;
+            float:right;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- LOGIN PAGE -->
+
+<div id="loginPage">
+
+    <div class="login-box">
+
+        <div class="logo">
+            ABHIGYAN'S COLLECTION
+        </div>
+
+        <div class="subtitle">
+            Private Numismatic Archive
+        </div>
+
+        <input id="username" placeholder="Username">
+
+        <input id="password"
+               type="password"
+               placeholder="Password">
+
+        <button onclick="login()">
+            ACCESS VAULT
+        </button>
+
+    </div>
+
+</div>
+
+<!-- DASHBOARD -->
+
+<div id="dashboard">
+
+    <button class="logout" onclick="logout()">
+        Logout
+    </button>
+
+    <div class="header">
+        <h1>ABHIGYAN'S COLLECTION</h1>
+        <p>Private Currency Collection Tracker</p>
+    </div>
+
+    <div class="stats">
+
+        <div class="card">
+            <h3>Countries</h3>
+            <p id="countryCount">0</p>
+        </div>
+
+        <div class="card">
+            <h3>Total Notes/Coins</h3>
+            <p id="totalPieces">0</p>
+        </div>
+
+        <div class="card">
+            <h3>Total Value (INR)</h3>
+            <p id="collectionValue">₹0</p>
+        </div>
+
+    </div>
+
+    <div class="add-box">
+
+        <h2>Add Currency</h2>
+
+        <input id="country"
+               placeholder="Country Name">
+
+        <input id="currencyCode"
+               placeholder="Currency Code (USD, GBP, EUR...)">
+
+        <input id="amount"
+               type="number"
+               placeholder="Quantity Owned">
+
+        <button onclick="addCurrency()">
+            Add Currency
+        </button>
+
+    </div>
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>Country</th>
+                <th>Code</th>
+                <th>Quantity</th>
+                <th>1 Unit INR</th>
+                <th>Total INR</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody id="tableBody"></tbody>
+
+    </table>
+
+</div>
+
+<script>
+
+const LOGIN_USER="abhigyan";
+const LOGIN_PASS="currency123";
+
+let collection=
+JSON.parse(localStorage.getItem("collection")) || [];
+
+function login(){
+
+    let user=
+    document.getElementById("username").value;
+
+    let pass=
+    document.getElementById("password").value;
+
+    if(user===LOGIN_USER &&
+       pass===LOGIN_PASS){
+
+        document.getElementById("loginPage")
+        .style.display="none";
+
+        document.getElementById("dashboard")
+        .style.display="block";
+
+        renderTable();
+    }
+    else{
+        alert("Invalid Credentials");
+    }
+}
+
+function logout(){
+
+    document.getElementById("dashboard")
+    .style.display="none";
+
+    document.getElementById("loginPage")
+    .style.display="flex";
+}
+
+async function getRate(code){
+
+    try{
+
+        let response=
+        await fetch(
+        `https://open.er-api.com/v6/latest/${code}`
+        );
+
+        let data=
+        await response.json();
+
+        return data.rates.INR || 0;
+    }
+    catch{
+        return 0;
+    }
+}
+
+async function addCurrency(){
+
+    let country=
+    document.getElementById("country").value;
+
+    let code=
+    document.getElementById("currencyCode")
+    .value.toUpperCase();
+
+    let amount=
+    Number(document.getElementById("amount").value);
+
+    if(!country || !code || !amount){
+        alert("Fill all fields");
+        return;
+    }
+
+    collection.push({
+        country,
+        code,
+        amount
+    });
+
+    saveData();
+
+    document.getElementById("country").value="";
+    document.getElementById("currencyCode").value="";
+    document.getElementById("amount").value="";
+
+    renderTable();
+}
+
+function deleteCurrency(index){
+
+    collection.splice(index,1);
+
+    saveData();
+
+    renderTable();
+}
+
+function saveData(){
+
+    localStorage.setItem(
+        "collection",
+        JSON.stringify(collection)
+    );
+}
+
+async function renderTable(){
+
+    let table=
+    document.getElementById("tableBody");
+
+    table.innerHTML="";
+
+    let totalValue=0;
+    let totalPieces=0;
+
+    for(let i=0;i<collection.length;i++){
+
+        let item=collection[i];
+
+        let rate=
+        await getRate(item.code);
+
+        let value=
+        rate*item.amount;
+
+        totalValue+=value;
+        totalPieces+=item.amount;
+
+        table.innerHTML+=`
+        <tr>
+            <td>${item.country}</td>
+            <td>${item.code}</td>
+            <td>${item.amount}</td>
+            <td>₹${rate.toFixed(2)}</td>
+            <td>₹${value.toFixed(2)}</td>
+            <td>
+                <button
+                class="delete-btn"
+                onclick="deleteCurrency(${i})">
+                Delete
+                </button>
+            </td>
+        </tr>`;
+    }
+
+    document.getElementById("countryCount")
+    .innerText=collection.length;
+
+    document.getElementById("totalPieces")
+    .innerText=totalPieces;
+
+    document.getElementById("collectionValue")
+    .innerText=
+    "₹"+totalValue.toFixed(2);
+}
+
+</script>
+
+</body>
+</html>
